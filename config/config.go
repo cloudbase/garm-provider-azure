@@ -100,7 +100,7 @@ func (c Credentials) Validate() error {
 	return nil
 }
 
-var vnetSubnetRe = regexp.MustCompile(`/subscriptions/[a-f0-9-]{36}/resourceGroups/[a-zA-Z0-9-]+/providers/Microsoft.Network/virtualNetworks/[a-zA-Z0-9-]+/subnets/[a-zA-Z0-9-]+`)
+var vnetSubnetRe = regexp.MustCompile(`/subscriptions/[a-f0-9-]{36}/resourceGroups/[a-zA-Z0-9-_.]+/providers/Microsoft.Network/virtualNetworks/[a-zA-Z0-9-_.]+/subnets/[a-zA-Z0-9-_.]+`)
 
 func ValidateVnetSubnet(vnetSubnet string) error {
 	if vnetSubnet == "" {
