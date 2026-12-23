@@ -73,6 +73,7 @@ func jsonSchemaValidation(schema json.RawMessage) error {
 type VMSizeEphemeralDiskSizeLimits struct {
 	ResourceDiskSizeGB int32
 	CacheDiskSizeGB    int32
+	NvmeDiskSizeGB     int32
 }
 
 func (v VMSizeEphemeralDiskSizeLimits) EphemeralSettings() (int32, *armcompute.DiffDiskPlacement, error) {
@@ -81,6 +82,9 @@ func (v VMSizeEphemeralDiskSizeLimits) EphemeralSettings() (int32, *armcompute.D
 	}
 	if v.ResourceDiskSizeGB > 0 {
 		return v.ResourceDiskSizeGB, to.Ptr(armcompute.DiffDiskPlacementResourceDisk), nil
+	}
+	if v.NvmeDiskSizeGB > 0 {
+		return v.NvmeDiskSizeGB, to.Ptr(armcompute.DiffDiskPlacementNvmeDisk), nil
 	}
 	return 0, nil, fmt.Errorf("invalid ephemeral disk size limits")
 }

@@ -358,6 +358,7 @@ func (a *AzureCli) GetMaxEphemeralDiskSize(ctx context.Context, vmSize string) (
 					var ephemeralSupported string
 					var cacheBytes string
 					var resourceDiskMB string
+					var nvmeDiskMiB string
 					for _, capability := range val.Capabilities {
 						switch *capability.Name {
 						case "EphemeralOSDiskSupported":
@@ -366,6 +367,8 @@ func (a *AzureCli) GetMaxEphemeralDiskSize(ctx context.Context, vmSize string) (
 							cacheBytes = *capability.Value
 						case "MaxResourceVolumeMB":
 							resourceDiskMB = *capability.Value
+						case "NvmeDiskSizeInMiB":
+							nvmeDiskMiB = *capability.Value
 						}
 					}
 					var res spec.VMSizeEphemeralDiskSizeLimits
@@ -387,7 +390,14 @@ func (a *AzureCli) GetMaxEphemeralDiskSize(ctx context.Context, vmSize string) (
 							inGB := asInt64 / 1024
 							res.ResourceDiskSizeGB = int32(inGB)
 						}
-						if res.CacheDiskSizeGB != 0 || res.ResourceDiskSizeGB != 0 {
+						if nvmeDiskMiB != "" {
+							asInt64, err := strconv.ParseInt(nvmeDiskMiB, 10, 64)
+							if err != nil {
+								return spec.VMSizeEphemeralDiskSizeLimits{}, fmt.Errorf("failed to parse NVMe disk MiB: %w", err)
+							}
+							res.NvmeDiskSizeGB = int32(asInt64 / 1024)
+						}
+						if res.CacheDiskSizeGB != 0 || res.ResourceDiskSizeGB != 0 || res.NvmeDiskSizeGB != 0 {
 							return res, nil
 						}
 					}
