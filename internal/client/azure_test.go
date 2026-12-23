@@ -661,17 +661,25 @@ func TestGetMaxEphemeralDiskSize(t *testing.T) {
 	tests := []struct {
 		name      string
 		respCode  int
+		diskCaps  map[string]string
 		expected  spec.VMSizeEphemeralDiskSizeLimits
 		errString string
 	}{
 		{
 			name:     "get vm size",
 			respCode: 200,
+			diskCaps: map[string]string{"MaxResourceVolumeMB": "131072"},
 			expected: spec.VMSizeEphemeralDiskSizeLimits{
 				ResourceDiskSizeGB: 128,
 				CacheDiskSizeGB:    0,
 			},
 			errString: "",
+		},
+		{
+			name:     "v6 size with only a local NVMe disk",
+			respCode: 200,
+			diskCaps: map[string]string{"MaxResourceVolumeMB": "0", "NvmeDiskSizeInMiB": "112640"},
+			expected: spec.VMSizeEphemeralDiskSizeLimits{NvmeDiskSizeGB: 110},
 		},
 		{
 			name:      "get vm size failed",
@@ -683,22 +691,19 @@ func TestGetMaxEphemeralDiskSize(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			myResourceSKUsServer.NewListPager = func(options *armcompute.ResourceSKUsClientListOptions) (resp azfake.PagerResponder[armcompute.ResourceSKUsClientListResponse]) {
+				caps := []*armcompute.ResourceSKUCapabilities{
+					{Name: to.Ptr("EphemeralOSDiskSupported"), Value: to.Ptr("True")},
+				}
+				for name, value := range tt.diskCaps {
+					caps = append(caps, &armcompute.ResourceSKUCapabilities{Name: to.Ptr(name), Value: to.Ptr(value)})
+				}
 				mockResponse := armcompute.ResourceSKUsClientListResponse{
 					ResourceSKUsResult: armcompute.ResourceSKUsResult{
 						Value: []*armcompute.ResourceSKU{
 							{
 								Name:         to.Ptr("Standard_DS2_v2"),
 								ResourceType: to.Ptr("virtualMachines"),
-								Capabilities: []*armcompute.ResourceSKUCapabilities{
-									{
-										Name:  to.Ptr("EphemeralOSDiskSupported"),
-										Value: to.Ptr("True"),
-									},
-									{
-										Name:  to.Ptr("MaxResourceVolumeMB"),
-										Value: to.Ptr("131072"),
-									},
-								},
+								Capabilities: caps,
 							},
 						},
 					},
